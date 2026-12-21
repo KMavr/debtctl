@@ -1,11 +1,6 @@
-import chalk from 'chalk';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { renderHuman } from '../../src/cli/check.js';
 import { CheckEntry } from '../../src/commands/check.js';
-
-beforeAll(() => {
-  chalk.level = 0;
-});
 
 const emptyInput = {
   missing: [] as CheckEntry[],

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createRequire } from 'node:module';
-import chalk from 'chalk';
+import { styleText } from 'node:util';
 import { Command } from 'commander';
 import { runCheck } from './cli/check.js';
 import { init } from './commands/init.js';
@@ -22,25 +22,29 @@ program
     const result = await init(process.cwd());
     if (result.ambiguous) {
       console.error(
-        chalk.yellow(
+        styleText(
+          'yellow',
           `Warning: multiple lockfiles found (${result.ambiguous.join(', ')}). Using ${result.manager}. Consider removing the unused lockfile.`,
+          { stream: process.stderr },
         ),
       );
     }
-    console.log(chalk.bold(`Detected: ${result.manager}`));
+    console.log(styleText('bold', `Detected: ${result.manager}`));
     console.log(
       `Found ${result.total} override${result.total === 1 ? '' : 's'} (${result.documented} documented, ${result.needsMetadata} ${result.needsMetadata === 1 ? 'needs' : 'need'} metadata) and ${result.patchTotal} patch${result.patchTotal === 1 ? '' : 'es'} (${result.patchDocumented} documented, ${result.patchNeedsMetadata} ${result.patchNeedsMetadata === 1 ? 'needs' : 'need'} metadata).`,
     );
     if (result.orphans > 0) {
       console.log(
-        chalk.yellow(
+        styleText(
+          'yellow',
           `${result.orphans} orphaned override sidecar ${result.orphans === 1 ? 'entry' : 'entries'}.`,
         ),
       );
     }
     if (result.patchOrphans > 0) {
       console.log(
-        chalk.yellow(
+        styleText(
+          'yellow',
           `${result.patchOrphans} orphaned patch sidecar ${result.patchOrphans === 1 ? 'entry' : 'entries'}.`,
         ),
       );

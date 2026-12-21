@@ -1,4 +1,4 @@
-import chalk from 'chalk';
+import { styleText } from 'node:util';
 import { check, CheckEntry, CheckResult } from '../commands/check.js';
 import { PackageManager } from '../types.js';
 
@@ -41,16 +41,20 @@ const validateOnly = (value: string | undefined): OnlyFilter | undefined => {
   if (hasDomainPrefix) {
     if (!(ONLY_DOMAINS as string[]).includes(domainOrBucket)) {
       console.error(
-        chalk.red(
+        styleText(
+          'red',
           `Invalid --only domain: ${domainOrBucket}. Expected one of: ${ONLY_DOMAINS.join(', ')}.`,
+          { stream: process.stderr },
         ),
       );
       process.exit(2);
     }
     if (!(ONLY_BUCKETS as string[]).includes(bucketAfterColon)) {
       console.error(
-        chalk.red(
+        styleText(
+          'red',
           `Invalid --only bucket: ${bucketAfterColon}. Expected one of: ${ONLY_BUCKETS.join(', ')}.`,
+          { stream: process.stderr },
         ),
       );
       process.exit(2);
@@ -63,7 +67,11 @@ const validateOnly = (value: string | undefined): OnlyFilter | undefined => {
 
   if (!(ONLY_BUCKETS as string[]).includes(value)) {
     console.error(
-      chalk.red(`Invalid --only value: ${value}. Expected one of: ${ONLY_BUCKETS.join(', ')}.`),
+      styleText(
+        'red',
+        `Invalid --only value: ${value}. Expected one of: ${ONLY_BUCKETS.join(', ')}.`,
+        { stream: process.stderr },
+      ),
     );
     process.exit(2);
   }
@@ -150,24 +158,26 @@ const renderDomainSections = (input: {
   const lines: string[] = [];
 
   if (missing.length > 0) {
-    lines.push(chalk.red(`${headerIndent}Missing metadata (${missing.length}):`));
+    lines.push(styleText('red', `${headerIndent}Missing metadata (${missing.length}):`));
     lines.push(...missing.map((entry) => renderBullet(entry, bulletIndent)));
     lines.push('');
   }
   if (incomplete.length > 0) {
-    lines.push(chalk.red(`${headerIndent}Incomplete (${incomplete.length}):`));
+    lines.push(styleText('red', `${headerIndent}Incomplete (${incomplete.length}):`));
     lines.push(...incomplete.map((entry) => renderBullet(entry, bulletIndent)));
     lines.push('');
   }
   if (dueForReview.length > 0) {
-    lines.push(chalk.yellow(`${headerIndent}Due for review (${dueForReview.length}):`));
+    lines.push(styleText('yellow', `${headerIndent}Due for review (${dueForReview.length}):`));
     lines.push(...dueForReview.map((entry) => renderBullet(entry, bulletIndent)));
     lines.push('');
   }
   if (orphans.length > 0) {
-    lines.push(chalk.dim(`${headerIndent}Orphans (${orphans.length}):`));
+    lines.push(styleText('dim', `${headerIndent}Orphans (${orphans.length}):`));
     lines.push(
-      ...orphans.map(({ key }) => chalk.dim(`${bulletIndent}- ${key} (${orphanDescription})`)),
+      ...orphans.map(({ key }) =>
+        styleText('dim', `${bulletIndent}- ${key} (${orphanDescription})`),
+      ),
     );
     lines.push('');
   }
@@ -203,7 +213,7 @@ const formatDomainSummary = (input: {
 
   if (problemCount === 0) {
     const orphanWord = orphanCount === 1 ? 'orphan' : 'orphans';
-    return chalk.bold(`${orphanCount} ${domainLabel} ${orphanWord} found (no failures)`);
+    return styleText('bold', `${orphanCount} ${domainLabel} ${orphanWord} found (no failures)`);
   }
 
   const orphanSuffix =
@@ -212,7 +222,9 @@ const formatDomainSummary = (input: {
   const problemWord = problemCount === 1 ? 'problem' : 'problems';
   const line = `${problemCount} ${domainLabel} ${problemWord}${partsJoined}${orphanSuffix}`;
 
-  return shouldFail ? chalk.bold.red(`✖ ${line}`) : chalk.bold.yellow(`⚠ ${line}`);
+  return shouldFail
+    ? styleText(['bold', 'red'], `✖ ${line}`)
+    : styleText(['bold', 'yellow'], `⚠ ${line}`);
 };
 
 export const renderHuman = (input: {
@@ -247,14 +259,14 @@ export const renderHuman = (input: {
   const totalOrphans = overrideOrphanCount + patchOrphanCount;
 
   if (totalProblems === 0 && totalOrphans === 0) {
-    return chalk.green('✓ All overrides and patches documented and current');
+    return styleText('green', '✓ All overrides and patches documented and current');
   }
 
   const sections: string[] = [];
 
   const overrideHasAnything = overrideProblemCount > 0 || overrideOrphanCount > 0;
   if (overrideHasAnything) {
-    sections.push(chalk.bold('Overrides:'));
+    sections.push(styleText('bold', 'Overrides:'));
     sections.push(
       ...renderDomainSections({
         missing,
@@ -268,7 +280,7 @@ export const renderHuman = (input: {
 
   const patchHasAnything = patchProblemCount > 0 || patchOrphanCount > 0;
   if (patchHasAnything) {
-    sections.push(chalk.bold('Patches:'));
+    sections.push(styleText('bold', 'Patches:'));
     sections.push(
       ...renderDomainSections({
         missing: patchMissing,
@@ -312,15 +324,21 @@ export const runCheck = async (options: CheckOptions): Promise<void> => {
 
   if (checkResult.ambiguous && !options.json) {
     console.error(
-      chalk.yellow(
+      styleText(
+        'yellow',
         `Warning: multiple lockfiles found (${checkResult.ambiguous.join(', ')}). Using ${checkResult.manager}. Consider removing the unused lockfile.`,
+        { stream: process.stderr },
       ),
     );
   }
 
   const anythingDetected = checkResult.entries.length > 0 || checkResult.patchEntries.length > 0;
   if (!checkResult.sidecarPresent && anythingDetected && !options.json) {
-    console.error(chalk.red('No .debtctl.json found. Run `debtctl init` to scaffold it.'));
+    console.error(
+      styleText('red', 'No .debtctl.json found. Run `debtctl init` to scaffold it.', {
+        stream: process.stderr,
+      }),
+    );
     process.exit(2);
   }
 
